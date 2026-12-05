@@ -1517,6 +1517,21 @@ type PDFOptions struct {
 	Background                                       bool
 }
 
+// PrintOptions configures SilentPrinter.PrintSilently; lengths are in
+// inches, and a zero page size leaves the printer's.
+type PrintOptions struct {
+	Printer                                          string
+	PageWidth, PageHeight                            float64
+	MarginTop, MarginRight, MarginBottom, MarginLeft float64
+	Background, Grayscale                            bool
+	Copies                                           int
+}
+
+// SilentPrinter is a Window that prints its page without a print dialog.
+type SilentPrinter interface {
+	PrintSilently(opts PrintOptions, cb func(error))
+}
+
 // Power reports power and session events and keeps the computer awake.
 type Power interface {
 	// Watch starts reporting AppHandler.PowerEvent.

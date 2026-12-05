@@ -1260,6 +1260,23 @@ and appends corrected text maps to the PDF, which leaves its pages as they
 were. Text in a font that is not installed, such as a web font, keeps the
 radicals.
 
+On Windows, `PrintSilently` prints the page on a printer without the print
+dialog, as a point-of-sale app prints receipts:
+
+```go
+err := win.Page().PrintSilently(mygo.PrintOptions{
+	Printer:   "POS-80", // empty: the default printer
+	PageSize:  mygo.PageSize{Width: 80 / 25.4, Height: 297 / 25.4}, // inches; zero keeps the printer's
+	Margins:   &mygo.Margins{},
+	Grayscale: true,
+})
+```
+
+It returns once the printer has the job, with an error when the printer is
+unavailable. It needs WebView2 Runtime 1.0.1518.46 or later
+(`ICoreWebView2_16::Print`); macOS and Linux report `errors.ErrUnsupported`.
+The window may be hidden (`WindowOptions.Hidden`) once its page has loaded.
+
 ### Downloads
 
 A page downloads a file when it follows a link with the `download`

@@ -622,6 +622,8 @@ type Window struct {
 	Dropped []string
 	// PDF holds the options of the last PrintToPDF.
 	PDF platform.PDFOptions
+	// Printed holds the options of the last PrintSilently.
+	Printed platform.PrintOptions
 	// HTML holds the documents LoadHTML loaded, in order.
 	HTML []string
 	// UserScriptUpdates counts the calls of SetUserScripts.
@@ -740,6 +742,13 @@ func (w *Window) PrintToPDF(o platform.PDFOptions, cb func([]byte, error)) {
 	w.PDF = o
 	w.mu.Unlock()
 	cb([]byte("%PDF-1.4 fake"), nil)
+}
+
+func (w *Window) PrintSilently(o platform.PrintOptions, cb func(error)) {
+	w.mu.Lock()
+	w.Printed = o
+	w.mu.Unlock()
+	cb(nil)
 }
 
 func (w *Window) DroppedFiles() []string {
