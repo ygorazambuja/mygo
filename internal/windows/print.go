@@ -30,15 +30,6 @@ const (
 	printStatusNoPrinter = 1 // COREWEBVIEW2_PRINT_STATUS_PRINTER_UNAVAILABLE
 )
 
-var (
-	iidICoreWebView2_16            = guid("0eb34dc9-9f91-41e1-8639-95cd5943906b")
-	iidICoreWebView2Environment6   = guid("e59ee362-acbd-4857-9a8e-d3644d9459a9")
-	iidICoreWebView2PrintSettings2 = guid("ca7f0e1f-3484-41d1-8c1a-65cd44a63f8d")
-	errPrinterUnavailable          = errors.New("mygo: the printer is unavailable")
-	errPrintFailed                 = errors.New("mygo: printing failed")
-	errSilentPrintingUnsupported   = errors.New("mygo: this WebView2 Runtime cannot print without a dialog")
-)
-
 func (w *window) PrintSilently(o platform.PrintOptions, cb func(error)) {
 	w.withWebViewOr(func() {
 		if err := w.printSilently(o, cb); err != nil {
@@ -49,12 +40,18 @@ func (w *window) PrintSilently(o platform.PrintOptions, cb func(error)) {
 
 // printSilently starts the job; once it returns nil, the completion handler calls cb.
 func (w *window) printSilently(o platform.PrintOptions, cb func(error)) error {
+	// Locals, not package variables: apps that never print pay nothing at start.
+	iidICoreWebView2_16 := guid("0eb34dc9-9f91-41e1-8639-95cd5943906b")
+	iidICoreWebView2Environment6 := guid("e59ee362-acbd-4857-9a8e-d3644d9459a9")
+	iidICoreWebView2PrintSettings2 := guid("ca7f0e1f-3484-41d1-8c1a-65cd44a63f8d")
+	errUnsupported := errors.New("mygo: this WebView2 Runtime cannot print without a dialog")
+
 	wv16 := queryInterface(w.webview, &iidICoreWebView2_16)
 	env6 := queryInterface(w.b.env, &iidICoreWebView2Environment6)
 	defer release(wv16)
 	defer release(env6)
 	if wv16 == 0 || env6 == 0 {
-		return errSilentPrintingUnsupported
+		return errUnsupported
 	}
 	var settings uintptr
 	if hr := comCall(env6, env6CreatePrintSettings, uintptr(unsafe.Pointer(&settings))); failed(hr) {
@@ -64,7 +61,7 @@ func (w *window) printSilently(o platform.PrintOptions, cb func(error)) error {
 	settings2 := queryInterface(settings, &iidICoreWebView2PrintSettings2)
 	defer release(settings2)
 	if settings2 == 0 {
-		return errSilentPrintingUnsupported
+		return errUnsupported
 	}
 
 	if o.PageWidth > 0 && o.PageHeight > 0 {
@@ -96,9 +93,9 @@ func (w *window) printSilently(o platform.PrintOptions, cb func(error)) error {
 		case failed(hr):
 			cb(hresultError("printing", hr))
 		case status == printStatusNoPrinter:
-			cb(errPrinterUnavailable)
+			cb(errors.New("mygo: the printer is unavailable"))
 		case status != 0:
-			cb(errPrintFailed)
+			cb(errors.New("mygo: printing failed"))
 		default:
 			cb(nil)
 		}
