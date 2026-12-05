@@ -622,6 +622,24 @@ func TestWindowExtras(t *testing.T) {
 	}
 }
 
+func TestPrintSilentlyOptions(t *testing.T) {
+	w, fw := testWindow(t, WindowOptions{})
+	err := w.Page().PrintSilently(PrintOptions{
+		Printer:   "POS-80",
+		PageSize:  PageSize{Width: 3.15, Height: 11.69},
+		Margins:   &Margins{Top: 0.1},
+		Grayscale: true,
+		Copies:    2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := platform.PrintOptions{Printer: "POS-80", PageWidth: 3.15, PageHeight: 11.69, MarginTop: 0.1, Grayscale: true, Copies: 2}
+	if got := onMainValue(func() platform.PrintOptions { return fw.Printed }); got != want {
+		t.Errorf("options = %+v, want %+v", got, want)
+	}
+}
+
 func TestPrintToPDFOptions(t *testing.T) {
 	w, fw := testWindow(t, WindowOptions{})
 	pdf, err := w.Page().PrintToPDF(PDFOptions{})
